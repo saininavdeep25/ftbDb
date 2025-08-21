@@ -17,7 +17,7 @@ FTP_PASS = os.getenv("FTP_PASS")
 FTP_DIR  = os.getenv("FTP_DIR")
 
 # ==== API CONFIG ====
-API_URL = os.getenv("API_URL")
+API_URL = os.getenv("BULK_API_URL")  # <-- set this to /api/sites/measurements-bulk/
 API_TOKEN = os.getenv("API_TOKEN")
 SITE_ID = int(os.getenv("SITE_ID"))
 
@@ -90,21 +90,24 @@ def process_file(fname, fcontent, site_id):
     return payloads
 
 
-def send_to_api(payloads):
+def send_bulk_to_api(payloads):
+    if not payloads:
+        print("⚠️ No payloads to send")
+        return
+
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Token {API_TOKEN}"
     }
 
-    for payload in payloads:
-        try:
-            resp = requests.post(API_URL, json=payload, headers=headers)
-            if resp.status_code not in (200, 201):
-                print(f"⚠️ Failed: {payload}, status={resp.status_code}, resp={resp.text}")
-            else:
-                print(f"✅ Inserted: {payload['timestamp']} for site {payload['site']}")
-        except Exception as e:
-            print(f"❌ Exception while sending {payload}: {e}")
+    try:
+        resp = requests.post(API_URL, json=payloads, headers=headers)
+        if resp.status_code not in (200, 201):
+            print(f"⚠️ Bulk insert failed, status={resp.status_code}, resp={resp.text}")
+        else:
+            print(f"✅ Bulk inserted {len(payloads)} records")
+    except Exception as e:
+        print(f"❌ Exception during bulk insert: {e}")
 
 
 def main():
@@ -116,7 +119,7 @@ def main():
         all_payloads.extend(payloads)
 
     print(f"\n📊 Total payloads collected: {len(all_payloads)}")
-    send_to_api(all_payloads)
+    send_bulk_to_api(all_payloads)
 
 
 if __name__ == "__main__":
